@@ -1,0 +1,431 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0213E73ED60C574675157C58 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5B1FC4F68F5E5FE0CAB664 /* Models.swift */; };
+		1473BBDE04617CA227205877 /* AccordWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 887966D3886C9F776876EF30 /* AccordWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1495D54825A9FE7815DD4CC2 /* DriveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220E8E4785E7A9D643634EDA /* DriveActivityAttributes.swift */; };
+		21F962FFEEF22061F3D47899 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C206E408EA763A5DD17BCB /* LiveActivityManager.swift */; };
+		23A14821EC1757F34FADDDA2 /* SensorsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0CE9AA897212951A7E28FA7 /* SensorsView.swift */; };
+		529ACEC2EF2C232CD74175EC /* ToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9209A423F709B94DDFD31A7C /* ToolsView.swift */; };
+		5DB32C19190F54E7BE36DA65 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFABD806EB26E4071ECBAE7A /* BLEManager.swift */; };
+		66026FF322276F7E57D12B54 /* DriveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F94D8380BA968CB635A28E /* DriveActivityAttributes.swift */; };
+		7AAD0D4D96D96330F0EDDEB9 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0F865B08ED7962924EBBE3 /* AppState.swift */; };
+		89B1B6647D700A79AB8FD5B1 /* AccordWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA020C10224335899D87A2C /* AccordWatchApp.swift */; };
+		8B817633E227E595E5973EE7 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41BE2489A41E085FFE0AC74E /* DashboardView.swift */; };
+		A571856344395D120E27C852 /* AccordWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2323D17C340CC21D6DB8F6EF /* AccordWatchWidgets.swift */; };
+		DB05D9B4E477AE7FCCB36D8E /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD068993CE550472BF2AE4D8 /* ScannerView.swift */; };
+		AA10000000000000000000A1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA20000000000000000000A2 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		431387EB7262E1CFC79B125E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 751504A58084F81A3F80B6B5;
+			remoteInfo = AccordWatchWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		2445746D61D14C070BA4F7AF /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1473BBDE04617CA227205877 /* AccordWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1492AAE72076D65BA5C32D0F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		220E8E4785E7A9D643634EDA /* DriveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveActivityAttributes.swift; sourceTree = "<group>"; };
+		2323D17C340CC21D6DB8F6EF /* AccordWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccordWatchWidgets.swift; sourceTree = "<group>"; };
+		3EA020C10224335899D87A2C /* AccordWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccordWatchApp.swift; sourceTree = "<group>"; };
+		41BE2489A41E085FFE0AC74E /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		571CD3829D85311D5626CD79 /* AccordWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AccordWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A5B1FC4F68F5E5FE0CAB664 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		887966D3886C9F776876EF30 /* AccordWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AccordWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9209A423F709B94DDFD31A7C /* ToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsView.swift; sourceTree = "<group>"; };
+		A0CE9AA897212951A7E28FA7 /* SensorsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsView.swift; sourceTree = "<group>"; };
+		BE0F865B08ED7962924EBBE3 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		C0F94D8380BA968CB635A28E /* DriveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveActivityAttributes.swift; sourceTree = "<group>"; };
+		D1A3A9F2A0F09C974BE3256F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E5C206E408EA763A5DD17BCB /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		EFABD806EB26E4071ECBAE7A /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEManager.swift; sourceTree = "<group>"; };
+		FD068993CE550472BF2AE4D8 /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
+		AA20000000000000000000A2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		786B9BE22AFD2E923DE9C222 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		95872B591E62EBC3FD356354 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		32FD66A6948EA1D8D4B5FB21 /* AccordWatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				2323D17C340CC21D6DB8F6EF /* AccordWatchWidgets.swift */,
+				220E8E4785E7A9D643634EDA /* DriveActivityAttributes.swift */,
+				D1A3A9F2A0F09C974BE3256F /* Info.plist */,
+			);
+			path = AccordWatchWidgets;
+			sourceTree = "<group>";
+		};
+		56A1B566039BA486F2D6DC66 /* AccordWatch */ = {
+			isa = PBXGroup;
+			children = (
+				3EA020C10224335899D87A2C /* AccordWatchApp.swift */,
+				7A5B1FC4F68F5E5FE0CAB664 /* Models.swift */,
+				EFABD806EB26E4071ECBAE7A /* BLEManager.swift */,
+				BE0F865B08ED7962924EBBE3 /* AppState.swift */,
+				41BE2489A41E085FFE0AC74E /* DashboardView.swift */,
+				A0CE9AA897212951A7E28FA7 /* SensorsView.swift */,
+				FD068993CE550472BF2AE4D8 /* ScannerView.swift */,
+				9209A423F709B94DDFD31A7C /* ToolsView.swift */,
+				E5C206E408EA763A5DD17BCB /* LiveActivityManager.swift */,
+				C0F94D8380BA968CB635A28E /* DriveActivityAttributes.swift */,
+				1492AAE72076D65BA5C32D0F /* Info.plist */,
+				AA20000000000000000000A2 /* Assets.xcassets */,
+			);
+			path = AccordWatch;
+			sourceTree = "<group>";
+		};
+		956934E60556FDCE0710C957 = {
+			isa = PBXGroup;
+			children = (
+				56A1B566039BA486F2D6DC66 /* AccordWatch */,
+				32FD66A6948EA1D8D4B5FB21 /* AccordWatchWidgets */,
+				CC0F68FE2D81F9614883F277 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CC0F68FE2D81F9614883F277 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				571CD3829D85311D5626CD79 /* AccordWatch.app */,
+				887966D3886C9F776876EF30 /* AccordWatchWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3CF92D32E5C5A22CDC3CB9A1 /* AccordWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A1110354966B10D95CF0B1D /* Build configuration list for PBXNativeTarget "AccordWatch" */;
+			buildPhases = (
+				6F2AC85242E106CDBA05FA27 /* Sources */,
+				786B9BE22AFD2E923DE9C222 /* Frameworks */,
+				295AED4B6C642361E88EC640 /* Resources */,
+				2445746D61D14C070BA4F7AF /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2254342BECCEAFBD04538E0A /* PBXTargetDependency */,
+			);
+			name = AccordWatch;
+			productName = AccordWatch;
+			productReference = 571CD3829D85311D5626CD79 /* AccordWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		751504A58084F81A3F80B6B5 /* AccordWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F9E171292493AE3B93CDC81A /* Build configuration list for PBXNativeTarget "AccordWatchWidgets" */;
+			buildPhases = (
+				C86F2A917883ED8B2AAFE076 /* Sources */,
+				95872B591E62EBC3FD356354 /* Frameworks */,
+				4AB6AD55A0257831D13D9B21 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AccordWatchWidgets;
+			productName = AccordWatchWidgets;
+			productReference = 887966D3886C9F776876EF30 /* AccordWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					3CF92D32E5C5A22CDC3CB9A1 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					751504A58084F81A3F80B6B5 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = D93B9F12A74DEB4CA941CF29 /* Build configuration list for PBXProject "AccordWatch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 956934E60556FDCE0710C957;
+			productRefGroup = CC0F68FE2D81F9614883F277 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				3CF92D32E5C5A22CDC3CB9A1 /* AccordWatch */,
+				751504A58084F81A3F80B6B5 /* AccordWatchWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		295AED4B6C642361E88EC640 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA10000000000000000000A1 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4AB6AD55A0257831D13D9B21 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6F2AC85242E106CDBA05FA27 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				89B1B6647D700A79AB8FD5B1 /* AccordWatchApp.swift in Sources */,
+				0213E73ED60C574675157C58 /* Models.swift in Sources */,
+				5DB32C19190F54E7BE36DA65 /* BLEManager.swift in Sources */,
+				7AAD0D4D96D96330F0EDDEB9 /* AppState.swift in Sources */,
+				8B817633E227E595E5973EE7 /* DashboardView.swift in Sources */,
+				23A14821EC1757F34FADDDA2 /* SensorsView.swift in Sources */,
+				DB05D9B4E477AE7FCCB36D8E /* ScannerView.swift in Sources */,
+				529ACEC2EF2C232CD74175EC /* ToolsView.swift in Sources */,
+				21F962FFEEF22061F3D47899 /* LiveActivityManager.swift in Sources */,
+				66026FF322276F7E57D12B54 /* DriveActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C86F2A917883ED8B2AAFE076 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A571856344395D120E27C852 /* AccordWatchWidgets.swift in Sources */,
+				1495D54825A9FE7815DD4CC2 /* DriveActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2254342BECCEAFBD04538E0A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 751504A58084F81A3F80B6B5 /* AccordWatchWidgets */;
+			targetProxy = 431387EB7262E1CFC79B125E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		3628874C342DCB29194F3097 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CS7YYYCBT8;
+				GENERATE_INFOPLIST_FILE = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = AccordWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.michaelaraya.accordwatch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		41FA586ABB38FB5A27E8E78C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4DC903A6628430D0A7A9B914 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CS7YYYCBT8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AccordWatchWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.michaelaraya.accordwatch.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		77F7A0EBFFDFC823E5D1125C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CS7YYYCBT8;
+				GENERATE_INFOPLIST_FILE = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = AccordWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.michaelaraya.accordwatch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		8CC938C7F9FDF9726D0A0647 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9C79DAFC952F4B1B6464D24C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CS7YYYCBT8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AccordWatchWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.michaelaraya.accordwatch.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9A1110354966B10D95CF0B1D /* Build configuration list for PBXNativeTarget "AccordWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3628874C342DCB29194F3097 /* Debug */,
+				77F7A0EBFFDFC823E5D1125C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D93B9F12A74DEB4CA941CF29 /* Build configuration list for PBXProject "AccordWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8CC938C7F9FDF9726D0A0647 /* Debug */,
+				41FA586ABB38FB5A27E8E78C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F9E171292493AE3B93CDC81A /* Build configuration list for PBXNativeTarget "AccordWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4DC903A6628430D0A7A9B914 /* Debug */,
+				9C79DAFC952F4B1B6464D24C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}
