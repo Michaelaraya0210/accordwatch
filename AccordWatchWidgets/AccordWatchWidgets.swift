@@ -161,36 +161,111 @@ private struct DriveActivityContent: View {
         .padding(.bottom, 12)
     }
 
-    /// Compact layout for Apple Watch Smart Stack / CarPlay.
+    /// Compact layout for Apple Watch Smart Stack / CarPlay. The CarPlay
+    /// dashboard card is much wider than the Watch stack, so offer a wide
+    /// layout first and let ViewThatFits fall back on narrow surfaces.
+    /// Wide layout uses the full card: hero left, secondaries + codes
+    /// right, threshold bar along the bottom — no truncated text.
     private var smallContent: some View {
+        ViewThatFits(in: .horizontal) {
+            wideSmallContent
+            compactSmallContent
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    private var wideSmallContent: some View {
         let state = context.state
-        return HStack(spacing: 10) {
-            Image(systemName: state.isAlert
-                  ? "exclamationmark.triangle.fill" : state.heroIcon)
-                .font(.title3)
-                .foregroundColor(statusColor(state))
-            VStack(alignment: .leading, spacing: 1) {
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
+                        Image(systemName: state.isAlert
+                              ? "exclamationmark.triangle.fill" : state.heroIcon)
+                            .font(.caption.bold())
+                            .foregroundColor(statusColor(state))
+                        Text(state.heroName.uppercased())
+                            .font(.caption2.bold()).foregroundColor(.secondary)
+                            .lineLimit(1)
+                        statusPill(state)
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(state.heroValue)
+                            .font(.system(size: 40, weight: .heavy, design: .rounded))
+                            .foregroundColor(state.isAlert ? pink : .white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Text(state.heroUnit)
+                            .font(.title3.bold()).foregroundColor(.secondary)
+                    }
+                }
+                Spacer(minLength: 12)
+                VStack(alignment: .trailing, spacing: 4) {
+                    if state.isRecording { recBadge() }
+                    if state.isAlert {
+                        Text(state.alertText)
+                            .font(.caption.bold()).foregroundColor(pink)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.trailing)
+                    } else {
+                        ForEach(Array(secondaryItems(state).prefix(2).enumerated()), id: \.offset) { _, item in
+                            HStack(spacing: 6) {
+                                Text(item.label.uppercased())
+                                    .font(.caption2.bold()).foregroundColor(.secondary)
+                                    .lineLimit(1)
+                                Text(item.value)
+                                    .font(.subheadline.bold()).foregroundColor(.white)
+                                    .lineLimit(1)
+                            }
+                        }
+                        if let codeText = state.codeText {
+                            HStack(spacing: 6) {
+                                Text("CODES")
+                                    .font(.caption2.bold()).foregroundColor(.secondary)
+                                Text((state.codeDetail?.isEmpty ?? true)
+                                     ? codeText
+                                     : "\(codeText) · \(state.codeDetail ?? "")")
+                                    .font(.subheadline.bold())
+                                    .foregroundColor((state.codeDetail?.isEmpty ?? true) ? mint : amber)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                }
+            }
+            progressBar(state)
+        }
+        .frame(minWidth: 320)
+    }
+
+    private var compactSmallContent: some View {
+        let state = context.state
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: state.isAlert
+                      ? "exclamationmark.triangle.fill" : state.heroIcon)
+                    .font(.title3)
+                    .foregroundColor(statusColor(state))
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(state.heroValue)
                         .font(.system(size: 28, weight: .heavy, design: .rounded))
                         .foregroundColor(state.isAlert ? pink : .white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(state.heroUnit + " " + state.heroName)
-                        .font(.caption).foregroundColor(.secondary)
-                        .lineLimit(1)
+                    Text(state.heroUnit)
+                        .font(.caption.bold()).foregroundColor(.secondary)
                 }
-                Text(state.isAlert ? state.alertText : state.secondaryText)
-                    .font(.caption2).foregroundColor(.secondary)
-                    .lineLimit(1)
+                Spacer()
+                if state.isRecording { recBadge() }
             }
-            Spacer()
-            if state.isRecording {
-                Circle().fill(Color.red).frame(width: 9, height: 9)
-            }
+            Text(state.isAlert ? state.alertText
+                 : "\(state.heroName) · \(state.secondaryText)")
+                .font(.caption2).foregroundColor(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            progressBar(state)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 
     private func tile(label: String, value: String, icon: String, color: Color,
