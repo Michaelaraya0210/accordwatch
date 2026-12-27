@@ -391,6 +391,9 @@ struct AppSettings: Codable {
     var parkedDate: Date?
     var shareReminderEnabled: Bool = true
     var shareReminderDelayMinutes: Int = 3
+    /// Minutes parked with engine off before a drive auto-ends. Hybrid
+    /// engines shut off constantly, so this is minutes, not seconds.
+    var driveEndDelayMinutes: Int = 5
     var dashboardStyle: DashboardStyle = .guardian
     var lastBundleSentDate: Date?
 
@@ -414,6 +417,7 @@ struct AppSettings: Codable {
         parkedDate = try c.decodeIfPresent(Date.self, forKey: .parkedDate)
         shareReminderEnabled = try c.decodeIfPresent(Bool.self, forKey: .shareReminderEnabled) ?? true
         shareReminderDelayMinutes = try c.decodeIfPresent(Int.self, forKey: .shareReminderDelayMinutes) ?? 3
+        driveEndDelayMinutes = try c.decodeIfPresent(Int.self, forKey: .driveEndDelayMinutes) ?? 5
         dashboardStyle = try c.decodeIfPresent(DashboardStyle.self, forKey: .dashboardStyle) ?? .guardian
         lastBundleSentDate = try c.decodeIfPresent(Date.self, forKey: .lastBundleSentDate)
     }

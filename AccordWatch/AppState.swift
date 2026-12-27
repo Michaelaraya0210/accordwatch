@@ -40,7 +40,7 @@ final class AppState: NSObject, ObservableObject {
     private var pollTask: Task<Void, Never>?
     private var currentDrive: DriveRecord?
     private var lastSampleDate = Date.distantPast
-    private var rpmZeroSince: Date?
+    private var parkedSince: Date?
     private var lastAlertFired: [String: Date] = [:]
     private var demoTick: Double = 0
     private var demoStart = Date()
@@ -287,9 +287,16 @@ final class AppState: NSObject, ObservableObject {
             if currentDrive != nil { currentDrive = nil; isRecording = false }
             return
         }
+        // Hybrid-aware trip detection, ZUS-style: a drive is a connected
+        // session with movement, not "engine running." The Accord Hybrid
+        // shuts its engine off constantly, so RPM 0 alone never ends a
+        // drive. It ends on disconnect, or after being parked with the
+        // engine off for driveEndDelayMinutes.
         let rpm = values["rpm"] ?? 0
-        if isLive && rpm > 0 {
-            rpmZeroSince = nil
+        let speed = values["speed"] ?? 0
+        let active = isLive && (rpm > 0 || speed > 1)
+        if active {
+            parkedSince = nil
             if currentDrive == nil {
                 UNUserNotificationCenter.current()
                     .removePendingNotificationRequests(withIdentifiers: ["share-reminder"])
@@ -299,14 +306,20 @@ final class AppState: NSObject, ObservableObject {
                 startLiveActivity()
             }
         } else if currentDrive != nil {
-            if rpmZeroSince == nil { rpmZeroSince = Date() }
-            if let since = rpmZeroSince, Date().timeIntervalSince(since) > 20 {
-                finishDrive()
+            if parkedSince == nil { parkedSince = Date() }
+            if let since = parkedSince,
+               Date().timeIntervalSince(since) > TimeInterval(max(1, settings.driveEndDelayMinutes) * 60) {
+                // Trip really ended when he parked, not 5 minutes later.
+                finishDrive(endedAt: since)
                 return
             }
         }
         guard currentDrive != nil else { return }
-        if Date().timeIntervalSince(lastSampleDate) >= 1 {
+        // Sample every second while active; while parked engine-off,
+        // every 10 seconds is plenty (coolant soak) and keeps logs lean.
+        let parkedFor = parkedSince.map { Date().timeIntervalSince($0) } ?? 0
+        let sampleInterval: TimeInterval = parkedFor > 30 ? 10 : 1
+        if Date().timeIntervalSince(lastSampleDate) >= sampleInterval {
             lastSampleDate = Date()
             let offset = Date().timeIntervalSince(currentDrive!.start)
             currentDrive?.samples.append(DriveSample(offset: offset, values: values))
@@ -322,12 +335,13 @@ final class AppState: NSObject, ObservableObject {
         }
         saveDrives()
     }
-    func finishDrive() {
+    func finishDrive(endedAt: Date? = nil) {
         guard var drive = currentDrive else { return }
-        drive.end = Date()
+        drive.end = endedAt ?? Date()
         drive.codes = codes
         currentDrive = nil
         isRecording = false
+        parkedSince = nil
         if drive.samples.count >= 5 {
             if let idx = drives.firstIndex(where: { $0.id == drive.id }) {
                 drives[idx] = drive

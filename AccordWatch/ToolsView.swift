@@ -47,6 +47,21 @@ struct ToolsView: View {
                     NavigationLink(value: "drives") {
                         Label("Drives (\(state.drives.count))", systemImage: "road.lanes")
                     }
+                    Picker("End drive after parked", selection: Binding(
+                        get: { state.settings.driveEndDelayMinutes },
+                        set: { state.settings.driveEndDelayMinutes = $0 })) {
+                        Text("2 min").tag(2)
+                        Text("5 min").tag(5)
+                        Text("10 min").tag(10)
+                        Text("15 min").tag(15)
+                    }
+                    if state.isRecording {
+                        Button(role: .destructive) {
+                            state.finishDrive()
+                        } label: {
+                            Label("End current drive now", systemImage: "stop.circle.fill")
+                        }
+                    }
                     Toggle("Share reminder after parking", isOn: Binding(
                         get: { state.settings.shareReminderEnabled },
                         set: { state.settings.shareReminderEnabled = $0 }))
