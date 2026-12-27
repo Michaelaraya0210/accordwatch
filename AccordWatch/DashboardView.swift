@@ -292,7 +292,7 @@ struct DashboardView: View {
                 VStack(spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(hero.format(state.values[hero.id]))
-                            .font(.system(size: 60, weight: .heavy, design: .rounded))
+                            .font(.system(size: 54, weight: .heavy, design: .rounded))
                             .lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundColor(level == .normal ? .white : level.color)
                         Text(hero.unit).font(.title3).foregroundColor(Theme.secondaryText)
@@ -300,8 +300,8 @@ struct DashboardView: View {
                     statusPill(level: level)
                 }
             }
-            .frame(height: 232)
-            .padding(.horizontal, 26)
+            .frame(height: 204)
+            .padding(.horizontal, 38)
             HStack {
                 Text(hero.format(hero.displayRange.lowerBound))
                 Spacer()
