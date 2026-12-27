@@ -4,6 +4,7 @@ struct DashboardView: View {
     @EnvironmentObject var state: AppState
     @State private var showPinPicker = false
     @State private var showConnectSheet = false
+    @State private var alertFlash = false
 
     var body: some View {
         NavigationStack {
@@ -113,39 +114,87 @@ struct DashboardView: View {
 
     // MARK: Shared pieces
 
-    @ViewBuilder
-    private var bannerRow: some View {
-        if let banner = state.bannerText {
-            HStack {
-                Image(systemName: "exclamationmark.triangle.fill")
-                Text(banner).font(.footnote.bold()).lineLimit(2).minimumScaleFactor(0.85)
-                Spacer()
-            }
-            .padding(10)
-            .foregroundColor(state.bannerLevel == .critical ? Theme.pink : Theme.amber)
-            .card()
+    /// Alerts live inside the trouble-code bar instead of a banner at the
+    /// top, so nothing on the dashboard shifts around when one fires.
+    /// Warning flashes yellow, critical flashes red.
+    private var alertColor: Color {
+        switch state.bannerLevel {
+        case .critical: return Color(red: 1.0, green: 0.32, blue: 0.32)
+        case .warning: return Color(red: 1.0, green: 0.78, blue: 0.20)
+        case .normal: return Theme.mint
         }
     }
 
+    private var codesSummary: String {
+        var parts: [String] = []
+        if state.codes.isEmpty {
+            parts.append("No stored codes")
+        } else {
+            parts.append("\(state.codes.count) code\(state.codes.count == 1 ? "" : "s"): \(state.codes.joined(separator: " · "))")
+        }
+        if !state.pendingCodes.isEmpty {
+            parts.append("\(state.pendingCodes.joined(separator: " · ")) pending")
+        }
+        return parts.joined(separator: "  ·  ")
+    }
+
     private var codesRow: some View {
-        Button { state.selectedTab = 2 } label: {
-            HStack {
-                Image(systemName: state.codes.isEmpty ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
-                    .foregroundColor(state.codes.isEmpty ? Theme.mint : Theme.amber)
-                Text(state.codes.isEmpty ? "No codes" :
-                     "\(state.codes.count) code\(state.codes.count == 1 ? "" : "s"): \(state.codes.joined(separator: " · "))")
-                    .font(.headline.bold()).foregroundColor(.white)
+        let alerting = state.bannerText != nil && state.bannerLevel != .normal
+        return Button { state.selectedTab = 2 } label: {
+            HStack(spacing: 10) {
+                Image(systemName: alerting ? "exclamationmark.triangle.fill" :
+                      state.codes.isEmpty ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
+                    .foregroundColor(alerting ? alertColor :
+                                     state.codes.isEmpty ? Theme.mint : Theme.amber)
+                    .opacity(alerting && alertFlash ? 0.25 : 1.0)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(codesSummary)
+                        .font(.headline.bold()).foregroundColor(.white)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    if let banner = state.bannerText {
+                        Text(banner)
+                            .font(.footnote.bold())
+                            .foregroundColor(alertColor)
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                    }
+                }
                 Spacer()
                 Image(systemName: "chevron.right").foregroundColor(Theme.secondaryText)
             }
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .card()
+            .overlay {
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(alertColor.opacity(alerting ? (alertFlash ? 0.95 : 0.25) : 0),
+                                  lineWidth: 2)
+            }
+            .background {
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(alertColor.opacity(alerting ? (alertFlash ? 0.22 : 0.05) : 0))
+            }
+        }
+        .buttonStyle(.plain)
+        .onAppear { updateFlash() }
+        .onChange(of: state.bannerLevel) { _, _ in updateFlash() }
+        .onChange(of: state.bannerText) { _, _ in updateFlash() }
+    }
+
+    private func updateFlash() {
+        if state.bannerText != nil && state.bannerLevel != .normal {
+            alertFlash = false
+            withAnimation(.easeInOut(duration: state.bannerLevel == .critical ? 0.45 : 0.8)
+                .repeatForever(autoreverses: true)) {
+                alertFlash = true
+            }
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { alertFlash = false }
         }
     }
 
     @ViewBuilder
     private var shareHint: some View {
-        if state.drives.isEmpty && state.bannerText == nil {
+        if state.drives.isEmpty {
             Text(state.isLive ? "Recording starts automatically when the engine runs."
                               : "Connect ZUS in Tools, or try Demo Mode")
                 .font(.subheadline).foregroundColor(Theme.secondaryText)
@@ -177,7 +226,6 @@ struct DashboardView: View {
     private var guardianPage: some View {
         ScrollView {
             VStack(spacing: 14) {
-                bannerRow
                 guardianHero
                 secondaryTiles(["ltft", "o2s2", "catTemp", "voltage"])
                 codesRow
@@ -280,7 +328,6 @@ struct DashboardView: View {
     private var clusterPage: some View {
         ScrollView {
             VStack(spacing: 14) {
-                bannerRow
                 HStack(spacing: 12) {
                     dial(sensor: SensorCatalog.sensor("rpm"),
                          display: rpmDisplay, unit: "x1000 rpm",
@@ -383,7 +430,6 @@ struct DashboardView: View {
     private var graphPage: some View {
         ScrollView {
             VStack(spacing: 14) {
-                bannerRow
                 graphCard
                 secondaryTiles(["load", "intakeTemp", "speed", "rpm"])
                 codesRow
@@ -494,6 +540,8 @@ struct DashboardView: View {
                                   lineWidth: 1)
             }
             Spacer()
+            codesRow
+                .padding(.horizontal)
             Text(minimalStatusLine)
                 .font(.caption).foregroundColor(Theme.secondaryText)
                 .lineLimit(1).minimumScaleFactor(0.75)
