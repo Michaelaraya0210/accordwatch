@@ -420,23 +420,140 @@ struct AppSettings: Codable {
 }
 
 // MARK: - DTC descriptions
+struct DTCDetail {
+    var title: String
+    var system: String
+    var meaning: String
+    var symptoms: [String]
+    var causes: [String]
+    var checkNext: [String]
+    var watchSensors: [String]
+    var severity: String
+}
+
 enum DTCInfo {
     static func description(for code: String) -> String {
+        detail(for: code).meaning
+    }
+
+    static func detail(for code: String) -> DTCDetail {
         switch code {
-        case "P0301": return "Cylinder 1 misfire detected. Plug and coil already tried — watch fuel trim and coolant."
-        case "P0420": return "Catalyst system efficiency below threshold (Bank 1). Watch downstream O2 voltage and cat temp."
-        case "P2647": return "Rocker arm actuator / VTEC oil pressure switch circuit high. No live oil-pressure PID — log RPM/load when it sets."
-        case "P0300": return "Random/multiple cylinder misfire detected."
-        case "P0302": return "Cylinder 2 misfire detected."
-        case "P0303": return "Cylinder 3 misfire detected."
-        case "P0304": return "Cylinder 4 misfire detected."
-        case "P0171": return "System too lean (Bank 1)."
-        case "P0172": return "System too rich (Bank 1)."
-        case "P0128": return "Coolant thermostat below regulating temperature."
-        case "P0442": return "Evaporative emission system leak detected (small leak)."
-        case "P0455": return "Evaporative emission system leak detected (large leak)."
-        default: return "Generic trouble code. Share a drive log with an AI or look it up for your exact car."
+        case "P0301", "P0302", "P0303", "P0304":
+            let cyl = String(code.suffix(1))
+            return DTCDetail(
+                title: "Cylinder \(cyl) misfire",
+                system: "Powertrain · Ignition / fuel / compression",
+                meaning: "The computer detected cylinder \(cyl) misfiring enough to set a code. On this car the plug was changed and the coil was swapped and the misfire stayed on cylinder 1, so think past spark: fuel, compression, or coolant getting in.",
+                symptoms: ["Shaking or rough idle, worst on cold start", "Flashing check-engine light while it misfires", "Loss of power, hesitation", "Coolant level slowly dropping, slight white smoke"],
+                causes: ["Spark plug or ignition coil", "Fuel injector dirty, leaking, or weak", "Low compression on that cylinder", "Coolant seeping in — head gasket or cracked head", "Vacuum leak or wiring to the coil/injector"],
+                checkNext: ["Note if it only shakes cold, then smooths out warm", "Check coolant level cold and watch if it keeps dropping", "Pull the cylinder \(cyl) plug and compare it to the others — a steam-cleaned plug points at coolant", "Compression test, then a cooling-system pressure test"],
+                watchSensors: ["Long-term fuel trim", "Short-term fuel trim", "Coolant temp", "RPM", "Timing advance"],
+                severity: "Don't drive on a flashing check-engine light — unburned fuel cooks the catalytic converter. A steady light with a smooth engine is less urgent, but don't ignore it.")
+        case "P0300":
+            return DTCDetail(
+                title: "Random / multiple cylinder misfire",
+                system: "Powertrain · Ignition / fuel / compression",
+                meaning: "More than one cylinder is misfiring, or the computer can't pin it to one cylinder. Usually a shared cause — fuel delivery, air metering, or ignition power — rather than one bad plug.",
+                symptoms: ["Rough idle and shaking", "Flashing check-engine light", "Stalling or hard starting", "Poor acceleration"],
+                causes: ["Weak fuel pump or clogged filter", "Vacuum leak", "Dirty or failing mass airflow sensor", "Low fuel pressure", "Multiple worn plugs/coils", "Low compression across cylinders"],
+                checkNext: ["Check fuel trims — big positive trim points at lean/air or fuel delivery", "Inspect intake and vacuum hoses", "Check plug condition across all cylinders"],
+                watchSensors: ["Long-term fuel trim", "Short-term fuel trim", "RPM", "Engine load", "Control module voltage"],
+                severity: "Flashing light = stop driving it hard and get it checked. Misfires dump raw fuel into the exhaust and can kill the cat fast.")
+        case "P0420":
+            return DTCDetail(
+                title: "Catalyst efficiency below threshold",
+                system: "Powertrain · Emissions / exhaust",
+                meaning: "The catalytic converter isn't cleaning the exhaust as well as it should (Bank 1). The computer compares the oxygen sensors before and after the cat — when the downstream sensor starts mirroring the upstream one, the cat is losing efficiency. A misfire or coolant burning can poison a cat, so fix the cause first.",
+                symptoms: ["Check-engine light, often no drivability change", "Rotten-egg smell in some cases", "Failed smog / readiness monitor", "Slight power loss if the cat is clogging"],
+                causes: ["Worn-out or poisoned catalytic converter", "Misfire sending raw fuel into the cat", "Coolant or oil burning through the exhaust", "Exhaust leak ahead of the downstream O2 sensor", "Failing downstream oxygen sensor"],
+                checkNext: ["Watch downstream O2 at warm cruise — healthy is fairly steady around 0.6–0.8V; swinging up and down like the upstream sensor means the cat isn't working", "Fix any misfire/coolant issue before replacing the cat", "Check for exhaust leaks around the manifold and flanges"],
+                watchSensors: ["Downstream O2 (S2)", "Catalyst temp", "Long-term fuel trim", "Coolant temp"],
+                severity: "Safe to drive short-term in most cases, but it won't pass smog and the root cause (misfire/coolant) can make it worse.")
+        case "P2647":
+            return DTCDetail(
+                title: "VTEC oil pressure switch circuit high",
+                system: "Powertrain · VTEC / oil pressure",
+                meaning: "The rocker arm actuator (VTEC) oil pressure switch is reading high when it shouldn't. Honda uses oil pressure to engage VTEC, so this is often oil level/condition, a clogged VTEC solenoid screen, or the switch itself. There's no live oil-pressure reading over standard OBD2, so context matters.",
+                symptoms: ["Check-engine light, sometimes with a flashing oil-pressure warning", "Limp mode or RPM limited around 3,000–4,000", "Loss of power at higher RPM", "VTEC not engaging"],
+                causes: ["Low or dirty oil", "Clogged VTEC solenoid screen/filter", "Failing oil pressure switch", "Wiring or connector issue at the switch", "Low actual oil pressure"],
+                checkNext: ["Check oil level on the dipstick first — level and condition", "Fresh oil and filter if it's due", "Clean or replace the VTEC solenoid screen/gasket", "If the oil-pressure light ever stays on solid, shut the engine off — that's real low pressure until proven otherwise"],
+                watchSensors: ["RPM", "Engine load", "Coolant temp", "Throttle position", "Control module voltage"],
+                severity: "A brief oil-light flash that clears is a warning sign, not a death sentence. A solid oil-pressure light means stop the engine immediately.")
+        case "P0171":
+            return DTCDetail(
+                title: "System too lean (Bank 1)",
+                system: "Powertrain · Fuel / air",
+                meaning: "Too much air or not enough fuel. The computer is adding extra fuel (positive fuel trim) and still can't get the mixture right.",
+                symptoms: ["Rough idle", "Hesitation or surging", "Hard starting", "Misfires at idle"],
+                causes: ["Vacuum/intake leak", "Dirty mass airflow sensor", "Weak fuel pump or clogged filter", "Exhaust leak ahead of the O2 sensor"],
+                checkNext: ["Watch long-term fuel trim at idle vs. cruise — high at idle, better at cruise points at a vacuum leak", "Inspect intake boot and vacuum hoses", "Clean the MAF sensor"],
+                watchSensors: ["Long-term fuel trim", "Short-term fuel trim", "Intake air temp", "Engine load"],
+                severity: "Driveable short-term, but lean running can cause misfires and overheating if it gets worse.")
+        case "P0172":
+            return DTCDetail(
+                title: "System too rich (Bank 1)",
+                system: "Powertrain · Fuel / air",
+                meaning: "Too much fuel or not enough air. The computer is pulling fuel out (negative fuel trim) and still can't lean it enough.",
+                symptoms: ["Fuel smell", "Black smoke", "Rough idle, fouled plugs", "Poor gas mileage"],
+                causes: ["Leaking fuel injector", "High fuel pressure", "Dirty air filter or restricted intake", "Faulty coolant temp sensor reading cold", "EVAP purge valve stuck open"],
+                checkNext: ["Watch fuel trims — strongly negative confirms rich", "Check air filter and intake restriction", "Check coolant temp reading matches reality when warm"],
+                watchSensors: ["Long-term fuel trim", "Short-term fuel trim", "Coolant temp", "Downstream O2 (S2)"],
+                severity: "Driveable short-term; rich running fouls plugs and can damage the catalytic converter over time.")
+        case "P0128":
+            return DTCDetail(
+                title: "Coolant below regulating temperature",
+                system: "Powertrain · Cooling",
+                meaning: "The engine is taking too long to warm up, or never reaching full operating temperature. Usually a thermostat stuck open.",
+                symptoms: ["Temp gauge reads low", "Heater blows lukewarm", "Poor gas mileage", "Long warm-up time"],
+                causes: ["Thermostat stuck open", "Coolant temp sensor reading low", "Low coolant level"],
+                checkNext: ["Watch coolant temp on a drive — should reach roughly 190–205°F and hold", "Check coolant level cold", "Feel the upper radiator hose during warm-up — hot too early means the thermostat is open"],
+                watchSensors: ["Coolant temp", "Intake air temp", "RPM"],
+                severity: "Low urgency. Running cold wastes fuel and adds engine wear, but it won't strand you.")
+        case "P0442", "P0455":
+            let size = code == "P0442" ? "small" : "large"
+            return DTCDetail(
+                title: "EVAP leak detected (\(size))",
+                system: "Powertrain · Emissions / fuel vapor",
+                meaning: "The evaporative emissions system, which traps fuel vapors from the tank, has a \(size) leak. The most common cause by far is the gas cap.",
+                symptoms: ["Check-engine light only, usually no drivability change", "Fuel smell near the rear in some cases"],
+                causes: ["Loose, damaged, or wrong gas cap", "Cracked EVAP hose", "Purge or vent valve fault", "Fuel filler neck leak"],
+                checkNext: ["Tighten the gas cap until it clicks, then drive a few days — the light may clear itself", "Inspect the cap seal for cracks", "Smoke test if the cap isn't it"],
+                watchSensors: ["Fuel level", "Long-term fuel trim"],
+                severity: "Safe to drive. It will fail smog readiness until fixed, but it won't hurt the engine.")
+        default:
+            return genericDetail(for: code)
         }
+    }
+
+    private static func genericDetail(for code: String) -> DTCDetail {
+        let system: String
+        let meaning: String
+        switch code.first {
+        case "P":
+            system = "Powertrain · Engine / transmission"
+            meaning = "A powertrain code the app doesn't have a plain-English write-up for yet. The first digit after P tells the area: 0 is a generic SAE code, 1–3 are manufacturer-specific, so look it up for this exact car before buying parts."
+        case "C":
+            system = "Chassis · ABS / brakes / steering / suspension"
+            meaning = "A chassis code — ABS, traction control, steering, or suspension. A basic OBD2 dongle often can't read the module that set it, so the exact meaning needs a Honda-capable scanner."
+        case "B":
+            system = "Body · Airbags / climate / lighting / seats"
+            meaning = "A body code — airbags, climate control, lighting, or other cabin systems. A basic OBD2 dongle often can't read the module that set it, so the exact meaning needs a Honda-capable scanner."
+        case "U":
+            system = "Network · Module communication"
+            meaning = "A communication code — one computer in the car isn't talking to another properly. Often a weak battery, bad ground, or a module that lost power, rather than a failed part."
+        default:
+            system = "Unknown system"
+            meaning = "The app doesn't recognize this code format. Look it up for this exact car before buying parts."
+        }
+        return DTCDetail(
+            title: "Trouble code \(code)",
+            system: system,
+            meaning: meaning,
+            symptoms: ["Depends on the system — note any warning lights and when they appear"],
+            causes: ["See the lookup for this exact code and car"],
+            checkNext: ["Screenshot this code and when it appeared", "Share a drive log with an AI, or look the code up for a 2018 Accord Hybrid", "Don't clear it until you've written it down — the freeze frame data goes with it"],
+            watchSensors: ["Control module voltage", "Coolant temp", "RPM"],
+            severity: "Unknown until identified. If a red warning light (oil, temperature, brakes) is on solid, treat that as the priority, not the code.")
     }
 }
 

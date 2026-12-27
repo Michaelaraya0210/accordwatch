@@ -259,27 +259,62 @@ enum ELMParser {
     }
 
     /// Parse DTCs from a Mode 03 (0x43) or Mode 07 (0x47) response.
+    ///
+    /// A car can answer with several ECU frames in one response, e.g.
+    /// `47 01 26 47` (one pending P2647) followed by `47 00` from another
+    /// module (none pending). The byte after the mode is the DTC count.
+    /// Treating the whole response as one flat list of code pairs turns
+    /// those `47 00` / `43 00` frames into fake C0700 / C0300 codes, so
+    /// walk frame by frame using the count, and dedupe the result.
     static func dtcs(from response: String, mode: UInt8) -> [String] {
         let bytes = hexBytes(from: response)
-        guard let start = bytes.firstIndex(of: mode) else { return [] }
-        var rest = Array(bytes.dropFirst(start + 1))
-        // Some ECUs include a count byte after the mode byte.
-        if rest.count % 2 == 1 { rest.removeFirst() }
         var codes: [String] = []
         var i = 0
-        while i + 1 < rest.count {
-            let a = rest[i], b = rest[i + 1]
-            i += 2
-            if a == 0 && b == 0 { continue }
-            let letters: [Character] = ["P", "C", "B", "U"]
-            let letter = letters[Int(a >> 6) & 0x03]
-            let d1 = (a >> 4) & 0x03
-            let d2 = a & 0x0F
-            let d3 = (b >> 4) & 0x0F
-            let d4 = b & 0x0F
-            codes.append("\(letter)\(d1)\(String(d2, radix: 16).uppercased())\(String(d3, radix: 16).uppercased())\(String(d4, radix: 16).uppercased())")
+        while i < bytes.count {
+            guard bytes[i] == mode else { i += 1; continue }
+            let rest = Array(bytes.dropFirst(i + 1))
+            // Count-byte framing: mode, count, then count code pairs,
+            // optionally followed by zero padding or the next ECU frame.
+            if let countByte = rest.first {
+                let count = Int(countByte)
+                let pairsEnd = 1 + count * 2
+                if count <= 32, rest.count >= pairsEnd {
+                    let tail = Array(rest.dropFirst(pairsEnd))
+                    if tail.isEmpty || tail.allSatisfy({ $0 == 0 }) || tail.first == mode {
+                        for pair in 0..<count {
+                            let a = rest[1 + pair * 2], b = rest[2 + pair * 2]
+                            if a == 0 && b == 0 { continue }
+                            codes.append(codeString(a, b))
+                        }
+                        i += 1 + pairsEnd
+                        continue
+                    }
+                }
+            }
+            // No count byte (older protocols): pairs until padding or
+            // the next frame's mode byte.
+            var j = i + 1
+            while j + 1 < bytes.count {
+                let a = bytes[j], b = bytes[j + 1]
+                if a == 0 && b == 0 { break }
+                codes.append(codeString(a, b))
+                j += 2
+                if j < bytes.count && bytes[j] == mode { break }
+            }
+            i = max(j, i + 1)
         }
-        return codes
+        var seen = Set<String>()
+        return codes.filter { seen.insert($0).inserted }
+    }
+
+    private static func codeString(_ a: UInt8, _ b: UInt8) -> String {
+        let letters: [Character] = ["P", "C", "B", "U"]
+        let letter = letters[Int(a >> 6) & 0x03]
+        let d1 = (a >> 4) & 0x03
+        let d2 = a & 0x0F
+        let d3 = (b >> 4) & 0x0F
+        let d4 = b & 0x0F
+        return "\(letter)\(d1)\(String(d2, radix: 16).uppercased())\(String(d3, radix: 16).uppercased())\(String(d4, radix: 16).uppercased())"
     }
 
     /// VIN from Mode 09 PID 02: 49 02 <count> <ascii bytes...>
