@@ -265,23 +265,92 @@ struct DrivesView: View {
 // MARK: - Car finder
 struct CarFinderView: View {
     @EnvironmentObject var state: AppState
+    @State private var rssiHistory: [Int] = []
+
+    private var signalBars: Int {
+        guard let rssi = state.finderRSSI else { return 0 }
+        switch rssi {
+        case (-52)...: return 5
+        case (-64)...: return 4
+        case (-76)...: return 3
+        case (-88)...: return 2
+        default: return 1
+        }
+    }
+    private var trendText: String {
+        guard rssiHistory.count >= 14 else { return "Walk a few steps…" }
+        let recent = rssiHistory.suffix(5).reduce(0, +) / 5
+        let earlier = rssiHistory.prefix(5).reduce(0, +) / 5
+        if recent > earlier + 6 { return "Getting warmer 🔥" }
+        if recent < earlier - 6 { return "Getting colder ❄️" }
+        return "About the same"
+    }
+    private var proximityText: String {
+        switch signalBars {
+        case 5: return "Right here — look around"
+        case 4: return "Very close"
+        case 3: return "Close"
+        case 2: return "In Bluetooth range"
+        case 1: return "Barely in range"
+        default: return "Dongle not in Bluetooth range yet — follow the arrow"
+        }
+    }
+
     var body: some View {
         List {
+            Section("Find my car") {
+                VStack(spacing: 14) {
+                    if let bearing = state.bearingToParked {
+                        Image(systemName: "location.north.fill")
+                            .font(.system(size: 72))
+                            .foregroundColor(Theme.mint)
+                            .rotationEffect(.degrees(bearing - state.heading))
+                            .animation(.easeInOut(duration: 0.3), value: state.heading)
+                        Text(state.parkedDistanceText ?? "")
+                            .font(.title2.bold()).foregroundColor(.white)
+                        Text("Arrow points at your parked spot")
+                            .font(.footnote).foregroundColor(Theme.secondaryText)
+                    } else {
+                        Text("No parked spot saved yet. It saves automatically when a drive ends.")
+                            .foregroundColor(Theme.secondaryText)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+            .listRowBackground(Color.white.opacity(0.06))
+
+            Section("Bluetooth signal") {
+                HStack(spacing: 4) {
+                    ForEach(1...5, id: \.self) { bar in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(bar <= signalBars ? Theme.mint : Color.white.opacity(0.15))
+                            .frame(width: 14, height: CGFloat(8 + bar * 5))
+                    }
+                    Spacer()
+                    if let rssi = state.finderRSSI {
+                        Text("\(rssi) dBm").font(.headline.bold()).foregroundColor(.white)
+                    }
+                }
+                Text(proximityText).foregroundColor(.white)
+                    .contentTransition(.identity)
+                if state.finderRSSI != nil {
+                    Text(trendText).foregroundColor(Theme.secondaryText)
+                        .contentTransition(.identity)
+                }
+            }
+            .listRowBackground(Color.white.opacity(0.06))
+
             Section("Parked spot") {
                 if let date = state.settings.parkedDate {
                     LabeledContent("Saved", value: date.formatted(date: .abbreviated, time: .shortened))
-                    if let dist = state.parkedDistanceText {
-                        LabeledContent("Distance", value: dist)
-                    }
                     if let parked = state.parkedLocation {
                         Link(destination: URL(string:
                             "https://maps.apple.com/?q=\(parked.coordinate.latitude),\(parked.coordinate.longitude)")!) {
                             Label("Open in Maps", systemImage: "map.fill")
                         }
                     }
-                } else {
-                    Text("No parked spot saved yet. It saves automatically when a drive ends.")
-                        .foregroundColor(Theme.secondaryText)
                 }
                 Button("Save current spot") {
                     state.requestLocation()
@@ -292,7 +361,15 @@ struct CarFinderView: View {
         }
         .glassList()
         .navigationTitle("Car Finder")
-        .onAppear { state.requestLocation() }
+        .transaction { $0.animation = nil }
+        .onAppear { state.startCarFinder() }
+        .onDisappear { state.stopCarFinder() }
+        .onChange(of: state.finderRSSI) { _, rssi in
+            if let rssi {
+                rssiHistory.append(rssi)
+                if rssiHistory.count > 20 { rssiHistory.removeFirst() }
+            }
+        }
     }
 }
 

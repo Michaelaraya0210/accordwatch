@@ -14,6 +14,21 @@ final class BLEManager: NSObject {
     var onStateChange: ((String) -> Void)?
     var onDiscovered: (([DiscoveredPeripheral]) -> Void)?
     var onConnected: ((Bool, String) -> Void)?
+    /// Live signal strength of the remembered dongle for car finder.
+    var onFinderRSSI: ((Int) -> Void)?
+    private var finderScanning = false
+
+    func startFinderScan() {
+        start()
+        guard let central = central, central.state == .poweredOn else { return }
+        finderScanning = true
+        central.scanForPeripherals(withServices: nil,
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
+    }
+    func stopFinderScan() {
+        finderScanning = false
+        if connectedPeripheral == nil { central?.stopScan() }
+    }
 
     private var central: CBCentralManager?
     private var peripherals: [UUID: CBPeripheral] = [:]
@@ -26,6 +41,31 @@ final class BLEManager: NSObject {
     private var pending: CheckedContinuation<String, Never>?
     private var pendingTimeout: DispatchWorkItem?
     private(set) var isReady = false
+    /// Remembered dongle for auto-reconnect.
+    private var rememberedId: UUID? {
+        get { UserDefaults.standard.string(forKey: "lastDongleUUID").flatMap(UUID.init) }
+        set { UserDefaults.standard.set(newValue?.uuidString, forKey: "lastDongleUUID") }
+    }
+    private var manualDisconnect = false
+    private var autoConnecting = false
+
+    /// Only OBD2 readers pass: known dongle names, or the serial-style
+    /// Bluetooth services ELM327 dongles advertise. Everything else
+    /// (headphones, TVs, random nearby devices) is ignored.
+    private func isLikelyOBD(name: String, advertisementData: [String: Any]) -> Bool {
+        let lowered = name.lowercased()
+        let keywords = ["zus", "nonda", "obd", "elm", "vgate", "veepeak", "bafx",
+                        "konnwei", "icar", "carista", "bluedriver", "fixd",
+                        "scan", "dongle", "mini", "ios-vlink", "vlink"]
+        if keywords.contains(where: { lowered.contains($0) }) { return true }
+        if let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+            let fragments = ["FFF0", "FFE0", "6E400001", "18F0", "FFF5"]
+            return services.contains { svc in
+                fragments.contains(where: { svc.uuidString.uppercased().contains($0) })
+            }
+        }
+        return false
+    }
 
     // Common ELM327 BLE service/characteristic UUID fragments.
     private let preferredFragments = ["FFF1", "FFF2", "FFE1", "2AF0", "2AF1", "6E400002", "6E400003"]
@@ -60,8 +100,21 @@ final class BLEManager: NSObject {
     }
 
     func disconnect() {
+        manualDisconnect = true
+        autoConnecting = false
         if let p = connectedPeripheral { central?.cancelPeripheralConnection(p) }
         cleanupConnection()
+    }
+
+    /// Scan quietly for the remembered dongle and connect when it appears.
+    func autoReconnect() {
+        start()
+        guard rememberedId != nil, connectedPeripheral == nil,
+              let central = central, central.state == .poweredOn else { return }
+        manualDisconnect = false
+        onStateChange?("Looking for your dongle…")
+        central.scanForPeripherals(withServices: nil,
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
     }
 
     private func cleanupConnection() {
@@ -144,7 +197,9 @@ final class BLEManager: NSObject {
 extension BLEManager: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
-        case .poweredOn: onStateChange?("Bluetooth ready")
+        case .poweredOn:
+            onStateChange?("Bluetooth ready")
+            autoReconnect()
         case .poweredOff: onStateChange?("Bluetooth is off")
         case .unauthorized: onStateChange?("Bluetooth permission denied")
         case .unsupported: onStateChange?("Bluetooth not supported")
@@ -155,13 +210,25 @@ extension BLEManager: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Unknown device"
+        let isRemembered = peripheral.identifier == rememberedId
+        if finderScanning, isRemembered || rememberedId == nil {
+            onFinderRSSI?(RSSI.intValue)
+        }
+        guard isRemembered || isLikelyOBD(name: name, advertisementData: advertisementData) else { return }
         peripherals[peripheral.identifier] = peripheral
+        if isRemembered, connectedPeripheral == nil, !manualDisconnect, !autoConnecting, !finderScanning {
+            autoConnecting = true
+            connect(id: peripheral.identifier)
+            return
+        }
         discovered[peripheral.identifier] = DiscoveredPeripheral(id: peripheral.identifier, name: name, rssi: RSSI.intValue)
         let sorted = discovered.values.sorted { $0.rssi > $1.rssi }
         onDiscovered?(sorted)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        rememberedId = peripheral.identifier
+        autoConnecting = false
         onStateChange?("Discovering services…")
         peripheral.discoverServices(nil)
     }
@@ -176,6 +243,8 @@ extension BLEManager: CBCentralManagerDelegate {
         onStateChange?("Disconnected")
         onConnected?(false, "")
         cleanupConnection()
+        autoConnecting = false
+        if !manualDisconnect { autoReconnect() }
     }
 }
 

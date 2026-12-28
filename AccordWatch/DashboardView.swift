@@ -140,7 +140,10 @@ struct DashboardView: View {
 
     private var codesRow: some View {
         let alerting = state.bannerText != nil && state.bannerLevel != .normal
-        return Button { state.selectedTab = 2 } label: {
+        return Button {
+            if state.coolantAlarmActive { state.snoozeCoolantAlarm() }
+            else { state.selectedTab = 2 }
+        } label: {
             HStack(spacing: 10) {
                 Image(systemName: alerting ? "exclamationmark.triangle.fill" :
                       state.codes.isEmpty ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
@@ -159,7 +162,14 @@ struct DashboardView: View {
                     }
                 }
                 Spacer()
-                Image(systemName: "chevron.right").foregroundColor(Theme.secondaryText)
+                if state.coolantAlarmActive {
+                    VStack(spacing: 2) {
+                        Image(systemName: "bell.slash.fill").foregroundColor(alertColor)
+                        Text("Snooze").font(.caption2.bold()).foregroundColor(alertColor)
+                    }
+                } else {
+                    Image(systemName: "chevron.right").foregroundColor(Theme.secondaryText)
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
