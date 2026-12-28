@@ -62,6 +62,7 @@ final class AppState: NSObject, ObservableObject {
                 self.deviceName = name
                 if ok {
                     self.startPolling()
+                    self.requestLocation()
                     Task { await self.scanCodes() }
                 } else if !self.settings.demoMode {
                     self.stopPolling()
@@ -71,7 +72,9 @@ final class AppState: NSObject, ObservableObject {
         }
         UNUserNotificationCenter.current().delegate = self
         locationManager.delegate = self
-        locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        locationManager.allowsBackgroundLocationUpdates = true
+        locationManager.pausesLocationUpdatesAutomatically = false
         if settings.demoMode {
             startDemo()
         }
@@ -322,7 +325,14 @@ final class AppState: NSObject, ObservableObject {
         if Date().timeIntervalSince(lastSampleDate) >= sampleInterval {
             lastSampleDate = Date()
             let offset = Date().timeIntervalSince(currentDrive!.start)
-            currentDrive?.samples.append(DriveSample(offset: offset, values: values))
+            var sampleValues = values
+            // GPS speed alongside OBD speed, ZUS-style. Only when the
+            // fix is fresh and CoreLocation reports a valid speed.
+            if let loc = currentLocation, loc.speed >= 0,
+               Date().timeIntervalSince(loc.timestamp) < 10 {
+                sampleValues["gpsSpeed"] = loc.speed * 2.23694
+            }
+            currentDrive?.samples.append(DriveSample(offset: offset, values: sampleValues))
             if currentDrive!.samples.count % 30 == 0 { persistCurrentDrive() }
         }
     }

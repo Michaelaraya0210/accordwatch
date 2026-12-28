@@ -25,7 +25,7 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>My Car connects to your ZUS OBD2 dongle over Bluetooth to read live car data.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>My Car saves where you parked so you can find your car later.</string>
+	<string>My Car records GPS speed in drive logs and saves where you parked so you can find your car later.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>

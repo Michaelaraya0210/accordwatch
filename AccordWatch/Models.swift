@@ -297,29 +297,54 @@ struct DriveRecord: Codable, Identifiable, Hashable {
         return lines.joined(separator: "\n")
     }
 
-    /// Merged raw CSV across drives: real timestamps, readable headers
-    /// with units, only sensors that actually reported.
+    /// ZUS-style CSV: `Time` + one `Name(unit)` column per sensor that
+    /// actually reported, alphabetical, local timestamps, 1 row per
+    /// sample. Multiple drives are separated by a blank line, the way
+    /// separate ZUS session exports would read back to back.
     static func mergedCSV(drives: [DriveRecord]) -> String {
         let sorted = drives.sorted { $0.start < $1.start }
         let reported = Set(sorted.flatMap { $0.samples.flatMap { $0.values.keys } })
-        let sensors = SensorCatalog.all.filter { reported.contains($0.id) }
-        let iso = ISO8601DateFormatter()
-        var out = "timestamp,drive_start,offset_seconds"
-        for s in sensors { out += ",\(s.name) (\(s.unit))" }
-        out += "\n"
-        for drive in sorted {
+        var columns: [(id: String, header: String, decimals: Int)] =
+            SensorCatalog.all.filter { reported.contains($0.id) }
+                .map { ($0.id, csvHeader(for: $0), $0.decimals) }
+        if reported.contains("gpsSpeed") {
+            columns.append(("gpsSpeed", "GPS Speed(mph)", 0))
+        }
+        columns.sort { $0.header < $1.header }
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        var out = (["Time"] + columns.map { $0.header }).joined(separator: ",") + "\n"
+        for (index, drive) in sorted.enumerated() {
+            if index > 0 { out += "\n" }
             for sample in drive.samples {
-                var row = [iso.string(from: drive.start.addingTimeInterval(sample.offset)),
-                           iso.string(from: drive.start),
-                           String(format: "%.0f", sample.offset)]
-                for s in sensors {
-                    if let v = sample.values[s.id] { row.append(String(format: "%.3f", v)) }
-                    else { row.append("") }
+                var row = [df.string(from: drive.start.addingTimeInterval(sample.offset))]
+                for column in columns {
+                    if let v = sample.values[column.id] {
+                        row.append(String(format: "%.\(column.decimals)f", v))
+                    } else {
+                        row.append("")
+                    }
                 }
                 out += row.joined(separator: ",") + "\n"
             }
         }
         return out
+    }
+
+    /// Header names matching ZUS exports where they have an equivalent.
+    private static func csvHeader(for sensor: Sensor) -> String {
+        let name: String
+        switch sensor.id {
+        case "coolant": name = "Coolant"
+        case "rpm": name = "Revs"
+        case "speed": name = "Speed"
+        case "ltft": name = "Long Term Fuel Trim Bank 1"
+        case "stft": name = "Short Term Fuel Trim Bank 1"
+        case "eqRatio": name = "Fuel–Air Commanded Equivalence Ratio"
+        case "catTemp": name = "Catalyst Temp"
+        default: name = sensor.name
+        }
+        return sensor.unit.isEmpty ? name : "\(name)(\(sensor.unit))"
     }
 }
 
