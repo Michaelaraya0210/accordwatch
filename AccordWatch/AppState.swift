@@ -1,4 +1,5 @@
 import Foundation
+import AppIntents
 import SwiftUI
 import CoreLocation
 import UserNotifications
@@ -44,6 +45,8 @@ final class AppState: NSObject, ObservableObject {
     let liveActivity = LiveActivityManager()
     private let locationManager = CLLocationManager()
     private var pollTask: Task<Void, Never>?
+    private var valueSeenAt: [String: Date] = [:]
+    private var lastCodeScan = Date.distantPast
     private var currentDrive: DriveRecord?
     private var lastSampleDate = Date.distantPast
     private var parkedSince: Date?
@@ -56,6 +59,8 @@ final class AppState: NSObject, ObservableObject {
     private var lastAlarmSound = Date.distantPast
     private var alarmSnoozedUntil = Date.distantPast
     private let tonePlayer = TonePlayer()
+    func testChime() { tonePlayer.chime(); UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    func testAlarm() { tonePlayer.alarm(); UINotificationFeedbackGenerator().notificationOccurred(.error) }
 
     func snoozeCoolantAlarm() {
         alarmSnoozedUntil = Date().addingTimeInterval(300)
@@ -104,7 +109,6 @@ final class AppState: NSObject, ObservableObject {
                 self.deviceName = name
                 if ok {
                     self.startPolling()
-                    self.requestLocation()
                     Task { await self.scanCodes() }
                 } else if !self.settings.demoMode {
                     self.stopPolling()
@@ -119,6 +123,8 @@ final class AppState: NSObject, ObservableObject {
         locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
         locationManager.allowsBackgroundLocationUpdates = true
         locationManager.pausesLocationUpdatesAutomatically = false
+        // sweep stale Live Activity left by force-close / walk-away
+        if !settings.demoMode { endLiveActivity() }
         if settings.demoMode {
             startDemo()
         } else {
@@ -158,6 +164,9 @@ final class AppState: NSObject, ObservableObject {
         return []
     }
     private func saveDrives() {
+        // Cap storage: keep newest 60 drives, drop older than 90 days.
+        let cutoff = Date().addingTimeInterval(-90 * 86400)
+        drives = Array(drives.filter { $0.start > cutoff }.prefix(60))
         let url = AppState.documents.appendingPathComponent("drives.json")
         if let data = try? JSONEncoder().encode(drives) {
             try? data.write(to: url, options: .atomic)
@@ -179,8 +188,9 @@ final class AppState: NSObject, ObservableObject {
         ids.insert(settings.pinnedSensorId)
         ids.formUnion(settings.secondaryIds)
         ids.formUnion(gridSensorIds)
-        ids.formUnion(["coolant", "ltft", "o2s2", "catTemp", "voltage", "rpm", "speed",
-                       "fuelLevel", "load", "intakeTemp"])
+        ids.formUnion(["coolant", "ltft", "stft", "o2s2", "catTemp", "voltage", "rpm", "speed",
+                       "fuelLevel", "load", "intakeTemp", "timing", "map", "throttle",
+                       "hybridLife", "ambient", "eqRatio"])
         return SensorCatalog.all.map { $0.id }.filter { ids.contains($0) }
     }
     func level(for sensorId: String) -> AlertLevel {
@@ -259,6 +269,7 @@ final class AppState: NSObject, ObservableObject {
                         if let data = ELMParser.mode01Data(from: response, pid: sensor.pid),
                            let v = SensorCatalog.decode(sensor: sensor, bytes: data) {
                             self.values[id] = v
+                            self.valueSeenAt[id] = Date()
                         }
                     }
                     self.afterValuesUpdated()
@@ -353,6 +364,7 @@ final class AppState: NSObject, ObservableObject {
                     .removePendingNotificationRequests(withIdentifiers: ["share-reminder"])
                 currentDrive = DriveRecord(start: Date(), codes: codes)
                 isRecording = true
+                requestLocation()
                 requestNotificationPermission()
                 startLiveActivity()
             }
@@ -360,6 +372,10 @@ final class AppState: NSObject, ObservableObject {
             if parkedSince == nil { parkedSince = Date() }
         }
         guard currentDrive != nil else { return }
+        if connected && Date().timeIntervalSince(lastCodeScan) > 60 {
+            lastCodeScan = Date()
+            Task { await scanCodes() }
+        }
         // Sample every second while active; while parked engine-off,
         // every 10 seconds is plenty (coolant soak) and keeps logs lean.
         let parkedFor = parkedSince.map { Date().timeIntervalSince($0) } ?? 0
@@ -367,14 +383,14 @@ final class AppState: NSObject, ObservableObject {
         if Date().timeIntervalSince(lastSampleDate) >= sampleInterval {
             lastSampleDate = Date()
             let offset = Date().timeIntervalSince(currentDrive!.start)
-            var sampleValues = values
+            var sampleValues = values.filter { Date().timeIntervalSince(valueSeenAt[$0.key] ?? .distantPast) < 15 }
             // GPS speed alongside OBD speed, ZUS-style. Only when the
             // fix is fresh and CoreLocation reports a valid speed.
             if let loc = currentLocation, loc.speed >= 0,
                Date().timeIntervalSince(loc.timestamp) < 10 {
                 sampleValues["gpsSpeed"] = loc.speed * 2.23694
             }
-            currentDrive?.samples.append(DriveSample(offset: offset, values: sampleValues))
+            currentDrive?.samples.append(DriveSample(offset: offset, values: sampleValues, codes: codes + pendingCodes))
             if currentDrive!.samples.count % 30 == 0 { persistCurrentDrive() }
         }
     }
@@ -404,7 +420,8 @@ final class AppState: NSObject, ObservableObject {
             scheduleShareReminder(for: drive)
         }
         saveParkedSpot()
-        endLiveActivity()
+        stopLocationIfIdle()
+        if connected { updateLiveActivity() } else { endLiveActivity() }
         // Back to dashes instead of stale last values once the
         // dongle is gone. Still connected = still live readings.
         if !settings.demoMode && !connected { values = [:] }
@@ -681,10 +698,19 @@ final class AppState: NSObject, ObservableObject {
     }
 
     // MARK: Location / car finder
+    private var finderActive = false
+    /// Location only while recording a drive or using Car Finder —
+    /// otherwise iOS shows the location pill on the Dynamic Island.
     func requestLocation() {
+        guard isRecording || finderActive else { return }
         locationManager.requestWhenInUseAuthorization()
         locationManager.startUpdatingLocation()
-        locationManager.startUpdatingHeading()
+        if finderActive { locationManager.startUpdatingHeading() }
+    }
+    func stopLocationIfIdle() {
+        guard !isRecording && !finderActive else { return }
+        locationManager.stopUpdatingLocation()
+        locationManager.stopUpdatingHeading()
     }
     /// Compass bearing from here to the parked spot, degrees from north.
     var bearingToParked: Double? {
@@ -696,8 +722,8 @@ final class AppState: NSObject, ObservableObject {
         let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
         return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
     }
-    func startCarFinder() { requestLocation(); ble.startFinderScan() }
-    func stopCarFinder() { ble.stopFinderScan(); finderRSSI = nil; finderSmoothed = nil }
+    func startCarFinder() { finderActive = true; requestLocation(); ble.startFinderScan() }
+    func stopCarFinder() { finderActive = false; ble.stopFinderScan(); finderRSSI = nil; finderSmoothed = nil; stopLocationIfIdle() }
     func saveParkedSpot() {
         guard let loc = currentLocation else { return }
         settings.parkedLatitude = loc.coordinate.latitude
@@ -726,10 +752,7 @@ extension AppState: CLLocationManagerDelegate {
         Task { @MainActor in self.heading = h }
     }
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        if manager.authorizationStatus == .authorizedWhenInUse ||
-           manager.authorizationStatus == .authorizedAlways {
-            manager.startUpdatingLocation()
-        }
+        // No auto-start: location runs only during drives / Car Finder.
     }
 }
 
@@ -755,55 +778,45 @@ extension AppState: UNUserNotificationCenterDelegate {
     }
 }
 
-/// Synthesized alert tones — no bundled audio files needed.
+/// Synthesized alert tones via AVAudioPlayer + in-memory WAV.
+/// (AVAudioEngine buffer format mismatch crashed at the 225F chime.)
 final class TonePlayer {
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
-    private var started = false
+    private var player: AVAudioPlayer?
 
-    private func ensureRunning() {
-        if !started {
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: nil)
-            started = true
+    private func wavData(tones: [(freq: Double, seconds: Double, volume: Double)]) -> Data {
+        let sampleRate = 44100
+        var samples: [Int16] = []
+        for tone in tones {
+            let count = Int(Double(sampleRate) * tone.seconds)
+            for i in 0..<count {
+                let t = Double(i) / Double(sampleRate)
+                let envelope = min(1.0, t * 40) * exp(-t * 3)
+                let v = sin(2 * Double.pi * tone.freq * t) * envelope * tone.volume
+                samples.append(Int16(max(-1, min(1, v)) * 32767))
+            }
         }
+        var data = Data()
+        func append32(_ v: UInt32) { var x = v.littleEndian; data.append(Data(bytes: &x, count: 4)) }
+        func append16(_ v: UInt16) { var x = v.littleEndian; data.append(Data(bytes: &x, count: 2)) }
+        let byteCount = UInt32(samples.count * 2)
+        data.append("RIFF".data(using: .ascii)!); append32(36 + byteCount)
+        data.append("WAVEfmt ".data(using: .ascii)!); append32(16); append16(1); append16(1)
+        append32(UInt32(sampleRate)); append32(UInt32(sampleRate * 2)); append16(2); append16(16)
+        data.append("data".data(using: .ascii)!); append32(byteCount)
+        samples.withUnsafeBufferPointer { data.append(Data(buffer: $0)) }
+        return data
+    }
+
+    private func play(_ tones: [(freq: Double, seconds: Double, volume: Double)]) {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default,
                                                          options: [.duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
-        if !engine.isRunning { try? engine.start() }
+        player = try? AVAudioPlayer(data: wavData(tones: tones))
+        player?.play()
     }
 
-    private func tone(frequency: Double, seconds: Double, volume: Float) -> AVAudioPCMBuffer? {
-        let sampleRate = 44100.0
-        let frames = AVAudioFrameCount(sampleRate * seconds)
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
-              let channel = buffer.floatChannelData?[0] else { return nil }
-        buffer.frameLength = frames
-        for i in 0..<Int(frames) {
-            let t = Double(i) / sampleRate
-            let envelope = min(1.0, t * 40) * exp(-t * 3)
-            channel[i] = Float(sin(2 * Double.pi * frequency * t) * envelope) * volume
-        }
-        return buffer
-    }
-
-    private func play(_ buffers: [AVAudioPCMBuffer]) {
-        ensureRunning()
-        for buffer in buffers { player.scheduleBuffer(buffer) }
-        if !player.isPlaying { player.play() }
-    }
-
-    /// Single soft chime for the 225°F warning crossing.
-    func chime() {
-        if let b = tone(frequency: 880, seconds: 0.6, volume: 0.5) { play([b]) }
-    }
-
-    /// Three loud pulses for 230°F critical.
-    func alarm() {
-        let pulses = [1200.0, 900.0, 1200.0].compactMap {
-            tone(frequency: $0, seconds: 0.45, volume: 0.9)
-        }
-        play(pulses)
-    }
+    func chime() { play([(880, 0.6, 0.5)]) }
+    func alarm() { play([(1200, 0.45, 0.9), (900, 0.45, 0.9), (1200, 0.45, 0.9)]) }
 }
+
+

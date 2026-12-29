@@ -199,6 +199,7 @@ struct MaintenanceItem: Codable, Identifiable, Hashable {
 struct DriveSample: Codable, Hashable {
     var offset: Double            // seconds since drive start
     var values: [String: Double]
+    var codes: [String]? = nil    // stored + pending at sample time
 }
 
 struct DriveEvent: Codable, Identifiable, Hashable {
@@ -313,7 +314,7 @@ struct DriveRecord: Codable, Identifiable, Hashable {
         columns.sort { $0.header < $1.header }
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        var out = (["Time"] + columns.map { $0.header }).joined(separator: ",") + "\n"
+        var out = (["Time"] + columns.map { $0.header } + ["Codes"]).joined(separator: ",") + "\n"
         for (index, drive) in sorted.enumerated() {
             if index > 0 { out += "\n" }
             for sample in drive.samples {
@@ -325,6 +326,7 @@ struct DriveRecord: Codable, Identifiable, Hashable {
                         row.append("")
                     }
                 }
+                row.append((sample.codes ?? []).joined(separator: ";"))
                 out += row.joined(separator: ",") + "\n"
             }
         }

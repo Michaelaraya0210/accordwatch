@@ -163,6 +163,8 @@ struct ToolsView: View {
 // MARK: - Drives
 struct DrivesView: View {
     @EnvironmentObject var state: AppState
+    @State private var shareItems: [Any]? = nil
+    @State private var pendingMarkSent = false
 
     private var bundles: [(label: String, drives: [DriveRecord])] {
         let now = Date()
@@ -187,17 +189,20 @@ struct DrivesView: View {
                                     .font(.caption).foregroundColor(Theme.secondaryText)
                             }
                             Spacer()
-                            ShareLink(item: DriveRecord.bundleText(drives: bundle.drives,
+                            Button {
+                                shareItems = [DriveRecord.bundleText(drives: bundle.drives,
                                                                     car: state.settings.carInfo,
-                                                                    label: bundle.label)) {
+                                                                    label: bundle.label)]
+                                pendingMarkSent = true
+                            } label: {
                                 Label("AI", systemImage: "square.and.arrow.up")
                                     .font(.subheadline.bold()).foregroundColor(.white)
                                     .padding(.horizontal, 12).padding(.vertical, 7)
                                     .glassEffect(.regular.tint(Theme.mint.opacity(0.40)).interactive(),
                                                  in: Capsule())
                             }
-                            .simultaneousGesture(TapGesture().onEnded { state.markBundleSent() })
-                            ShareLink(item: state.bundleCSVFileURL(drives: bundle.drives, label: bundle.label)) {
+                            .buttonStyle(.plain)
+                            Button { shareItems = [state.bundleCSVFileURL(drives: bundle.drives, label: bundle.label)] } label: {
                                 Label("CSV", systemImage: "doc.text")
                                     .font(.subheadline).foregroundColor(.white)
                                     .padding(.horizontal, 12).padding(.vertical, 7)
@@ -205,6 +210,7 @@ struct DrivesView: View {
                                                  in: Capsule())
                             }
                         }
+                        .buttonStyle(.plain)
                         .disabled(bundle.drives.isEmpty)
                         .opacity(bundle.drives.isEmpty ? 0.4 : 1)
                     }
@@ -227,7 +233,7 @@ struct DrivesView: View {
                          (drive.codes.isEmpty ? " · no codes" : " · \(drive.codes.joined(separator: ", "))"))
                         .font(.caption).foregroundColor(Theme.secondaryText)
                     HStack(spacing: 14) {
-                        ShareLink(item: drive.summaryText(car: state.settings.carInfo)) {
+                        Button { shareItems = [drive.summaryText(car: state.settings.carInfo)] } label: {
                             Label("Share with AI", systemImage: "square.and.arrow.up")
                                 .font(.subheadline.bold())
                                 .foregroundColor(.white)
@@ -235,7 +241,7 @@ struct DrivesView: View {
                                 .glassEffect(.regular.tint(Theme.mint.opacity(0.40)).interactive(),
                                              in: Capsule())
                         }
-                        ShareLink(item: state.csvFileURL(for: drive)) {
+                        Button { shareItems = [state.csvFileURL(for: drive)] } label: {
                             Label("CSV", systemImage: "doc.text")
                                 .font(.subheadline)
                                 .foregroundColor(.white)
@@ -259,7 +265,27 @@ struct DrivesView: View {
         .background { GlassBackdrop() }
         .glassList()
         .navigationTitle("Drives")
+        .sheet(isPresented: Binding(get: { shareItems != nil },
+                                     set: { if !$0 { shareItems = nil } })) {
+            if let items = shareItems {
+                ActivityShareSheet(items: items) { completed in
+                    if completed && pendingMarkSent { state.markBundleSent() }
+                    pendingMarkSent = false
+                }
+            }
+        }
     }
+}
+
+struct ActivityShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    var onComplete: ((Bool) -> Void)? = nil
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        vc.completionWithItemsHandler = { _, completed, _, _ in onComplete?(completed) }
+        return vc
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - Car finder
@@ -509,6 +535,11 @@ struct ThresholdsView: View {
             ForEach(state.settings.alertRules) { rule in
                 ruleEditor(rule)
             }
+            Section("Test sounds") {
+                Button("Test 225°F chime") { state.testChime() }
+                Button("Test 230°F alarm") { state.testAlarm() }
+            }
+            .listRowBackground(Color.white.opacity(0.06))
             Section {
                 Button("Reset to Accord defaults") {
                     state.settings.alertRules = AlertRule.defaults

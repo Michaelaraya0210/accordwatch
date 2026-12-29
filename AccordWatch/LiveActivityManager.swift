@@ -20,7 +20,7 @@ final class LiveActivityManager {
                 await old.end(nil, dismissalPolicy: .immediate)
             }
             let attributes = DriveActivityAttributes(carName: carName)
-            let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(600), relevanceScore: 100)
+            let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(180), relevanceScore: 100)
             do {
                 activity = try Activity.request(attributes: attributes, content: content, pushType: nil)
                 lastUpdate = Date()
@@ -39,7 +39,7 @@ final class LiveActivityManager {
         guard force || alertChanged || Date().timeIntervalSince(lastUpdate) >= 5 else { return }
         lastUpdate = Date()
         lastState = state
-        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(600), relevanceScore: 100)
+        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(180), relevanceScore: 100)
         Task { await activity.update(content) }
     }
 
@@ -49,7 +49,7 @@ final class LiveActivityManager {
         let content = ActivityContent(state: state, staleDate: nil)
         Task {
             if let current {
-                await current.end(content, dismissalPolicy: .after(Date().addingTimeInterval(300)))
+                await current.end(content, dismissalPolicy: .immediate)
             }
             // Sweep any duplicates too.
             for old in Activity<DriveActivityAttributes>.activities where old.id != current?.id {

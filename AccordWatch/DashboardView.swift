@@ -5,6 +5,7 @@ struct DashboardView: View {
     @State private var showPinPicker = false
     @State private var showConnectSheet = false
     @State private var alertFlash = false
+    @State private var shareItems: [Any]? = nil
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,10 @@ struct DashboardView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showPinPicker) { PinPickerView() }
             .sheet(isPresented: $showConnectSheet) { BluetoothScanSheet() }
+            .sheet(isPresented: Binding(get: { shareItems != nil },
+                                         set: { if !$0 { shareItems = nil } })) {
+                if let items = shareItems { ActivityShareSheet(items: items) }
+            }
         }
     }
 
@@ -68,7 +73,7 @@ struct DashboardView: View {
                     .accessibilityLabel(state.connected ? "Connected — view connection" : "Connect OBD2 dongle")
                     styleMenu
                     if let drive = state.drives.first {
-                        ShareLink(item: drive.summaryText(car: state.settings.carInfo)) {
+                        Button { shareItems = [drive.summaryText(car: state.settings.carInfo)] } label: {
                             Image(systemName: "square.and.arrow.up")
                                 .font(.subheadline.bold())
                                 .foregroundColor(Theme.mint)
